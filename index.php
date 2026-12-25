@@ -5641,7 +5641,7 @@ if (function_exists('mb_internal_encoding')) { mb_internal_encoding('UTF-8'); }
 <script src="assets/js/browser.min.js"></script>
 <script src="assets/js/breakpoints.min.js"></script>
 <script src="assets/js/util.js"></script>
-<script src="assets/js/main.js"></script>
+<script src="assets/js/main.js?v=<?php echo @filemtime(__DIR__ . '/assets/js/main.js') ?: 1; ?>"></script>
 <script src="assets/js/captcha_blanki.js"></script>
 
 <!-- GALERIE -->

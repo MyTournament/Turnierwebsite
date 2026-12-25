@@ -25,7 +25,8 @@
 		});
 
 	// Play initial animations on page load.
-		$window.on('load', function() {
+	// Nicht erst bei 'load' (wartet auf alle Bilder, auch die Galerie), sondern sobald das HTML da ist.
+		$(function() {
 			window.setTimeout(function() {
 				$body.removeClass('is-preload');
 			}, 100);
