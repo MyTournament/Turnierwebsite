@@ -1434,9 +1434,15 @@
             //}
             if($gameEditMode == 1 && $darfDiesesSpielBearbeiten){
                 //BEGEGNUNG FINAL MACHEN
+                // Sicherheitsabfrage: Teams haben das ✓ mit „Ergebnis eintragen“ verwechselt und damit Spiele
+                // ohne Ergebnis abgeschlossen (danach verschwindet das + und nur Admins können es zurücknehmen).
+                $anzahlSpiele = $resultSpiel ? $resultSpiel->num_rows : 0;
+                $finalConfirm = $anzahlSpiele == 0
+                    ? 'Dieses Spiel OHNE Ergebnis abschließen? Danach könnt ihr hier nichts mehr eintragen. Für ein Ergebnis bitte das blaue + benutzen.'
+                    : 'Begegnung abschließen? Danach könnt ihr die Ergebnisse nicht mehr ändern.';
                 ?>
-                <form method='post' action='#changegame' style='margin: 0 0 0 0; display:inline;'>
-                    <button type='submit' class='game-edit-btn game-edit-btn--final' title='Begegnung finalisieren'>&#10003;</button>
+                <form method='post' action='#changegame' style='margin: 0 0 0 0; display:inline;' onsubmit="return confirm('<?php echo $finalConfirm ?>');">
+                    <button type='submit' class='game-edit-btn game-edit-btn--final' title='<?php echo $anzahlSpiele == 0 ? 'Ohne Ergebnis abschließen' : 'Begegnung abschließen' ?>'>&#10003;</button>
                     <input type='hidden' name='action' value='final'/>
                     <input type='hidden' name='begegnungId' value='<?php echo $begegnungId ?>'/>
                     <input type='hidden' name='TurnierID' value='<?php echo $TurnierID ?>'/>
