@@ -855,7 +855,9 @@ if (php_sapi_name() !== 'cli') {
         $gruppen = [];
         while ($res && ($row = $res->fetch_assoc())) { $gruppen[] = (int)$row['id']; }
         $anzahlGruppen = count($gruppen);
-        if ($anzahlGruppen < 2) { return; }
+        // Modi 4-6 funktionieren auch mit nur einer Gruppe (alle gegen alle, danach direkt K.-o.),
+        // Modi 2/3 brauchen Gruppenpaare und legen bei einer Gruppe von selbst nichts an.
+        if ($anzahlGruppen < 1) { return; }
 
         // Startplaetze der ersten KO-Finalstufe (z.B. 8 bei Achtelfinale) - muss glatt durch die
         // Gruppenanzahl teilbar sein, sonst passt der gewaehlte Modus nicht zur aktuellen
@@ -873,6 +875,59 @@ if (php_sapi_name() !== 'cli') {
             koEinzugModus4($conn, $TurnierID, $gruppen, $platzierungenProGruppe, $ko_finallevel);
         } else if ($koEinzugModus == 5) {
             koEinzugModus5($conn, $TurnierID, $gruppen, $platzierungenProGruppe, $ko_finallevel);
+        } else if ($koEinzugModus == 6) {
+            koEinzugModus6($conn, $TurnierID, $gruppen, $platzierungenProGruppe, $ko_finallevel);
+        }
+    }
+
+    // Alle Qualifikanten als Setzliste (Platz 1 zuerst). Bei nur einer Gruppe gilt einfach die
+    // Gruppentabelle (inkl. manueller Platzierung), bei mehreren Gruppen die Gesamtwertung über
+    // Punkte/Flaschen/Spiele. Gibt null zurück, solange noch nicht alle Gruppen fertig sind.
+    function koEinzugSetzliste($conn, $TurnierID, $gruppen, $platzierungenProGruppe) {
+        foreach ($gruppen as $g) {
+            if (!koEinzugGruppeKomplettFinal($conn, $TurnierID, $g)) { return null; }
+        }
+        $qualifikanten = [];
+        foreach ($gruppen as $g) {
+            koEinzugMarkiereRausgeflogene($conn, $TurnierID, $g, $platzierungenProGruppe);
+            for ($platz = 0; $platz < $platzierungenProGruppe; $platz++) {
+                $sql = 'SELECT id, gruppenphase_punkte, gruppenphase_flaschen, gruppenphase_spiele FROM Turnier_Team WHERE geloescht = 0 AND fk_turnier = ' . (int)$TurnierID . ' AND fk_gruppe = ' . (int)$g . ' ORDER BY gruppenphase_manuelle_platzierung asc, gruppenphase_punkte desc, gruppenphase_flaschen desc, gruppenphase_spiele desc LIMIT 1 OFFSET ' . (int)$platz;
+                $res = $conn->query($sql);
+                if ($res && ($row = $res->fetch_assoc())) { $qualifikanten[] = $row; }
+            }
+        }
+        if (count($gruppen) > 1) {
+            usort($qualifikanten, function($a, $b) {
+                if ($a['gruppenphase_punkte'] != $b['gruppenphase_punkte']) { return $b['gruppenphase_punkte'] <=> $a['gruppenphase_punkte']; }
+                if ($a['gruppenphase_flaschen'] != $b['gruppenphase_flaschen']) { return $b['gruppenphase_flaschen'] <=> $a['gruppenphase_flaschen']; }
+                return $b['gruppenphase_spiele'] <=> $a['gruppenphase_spiele'];
+            });
+        }
+        return array_map(function($q) { return (int)$q['id']; }, $qualifikanten);
+    }
+
+    // Klassische Setzreihenfolge für $anzahlBegegnungen Begegnungen: liefert je Baumposition den
+    // besseren Setzplatz (1-basiert). Beispiel Viertelfinale: [1, 4, 2, 3] -> 1-8, 4-5, 2-7, 3-6.
+    // So treffen sich 1. und 2. erst im Finale, 1. und 4. frühestens im Halbfinale.
+    function koEinzugSetzReihenfolge($anzahlBegegnungen) {
+        $reihenfolge = [1];
+        while (count($reihenfolge) < $anzahlBegegnungen) {
+            $summe = 2 * count($reihenfolge) + 1;
+            $neu = [];
+            foreach ($reihenfolge as $platz) { $neu[] = $platz; $neu[] = $summe - $platz; }
+            $reihenfolge = $neu;
+        }
+        return $reihenfolge;
+    }
+
+    // MODUS 6: Nebeneinander - 1. gegen 2., 3. gegen 4., 5. gegen 6. ... (Setzliste wie Modus 4).
+    // Im Halbfinale danach trifft der Sieger aus 1-2 auf den Sieger aus 3-4 usw.
+    function koEinzugModus6($conn, $TurnierID, $gruppen, $platzierungenProGruppe, $ko_finallevel) {
+        $setzliste = koEinzugSetzliste($conn, $TurnierID, $gruppen, $platzierungenProGruppe);
+        if ($setzliste === null) { return; }
+        $n = count($setzliste);
+        for ($i = 0; $i + 1 < $n; $i += 2) {
+            koEinzugBegegnungAnlegen($conn, $setzliste[$i], $setzliste[$i + 1], $ko_finallevel, intdiv($i, 2) + 1);
         }
     }
 
@@ -942,28 +997,18 @@ if (php_sapi_name() !== 'cli') {
     function koEinzugModus4($conn, $TurnierID, $gruppen, $platzierungenProGruppe, $ko_finallevel) {
         // Braucht den kompletten Ueberblick ueber alle Qualifikanten - deshalb erst starten, wenn
         // WIRKLICH alle Gruppen fertig sind (nicht wie bei Modus 2/3 paarweise moeglich).
-        foreach ($gruppen as $g) {
-            if (!koEinzugGruppeKomplettFinal($conn, $TurnierID, $g)) { return; }
-        }
-        $qualifikanten = [];
-        foreach ($gruppen as $g) {
-            koEinzugMarkiereRausgeflogene($conn, $TurnierID, $g, $platzierungenProGruppe);
-            for ($platz = 0; $platz < $platzierungenProGruppe; $platz++) {
-                $sql = 'SELECT id, gruppenphase_punkte, gruppenphase_flaschen, gruppenphase_spiele FROM Turnier_Team WHERE geloescht = 0 AND fk_turnier = ' . (int)$TurnierID . ' AND fk_gruppe = ' . (int)$g . ' ORDER BY gruppenphase_manuelle_platzierung asc, gruppenphase_punkte desc, gruppenphase_flaschen desc, gruppenphase_spiele desc LIMIT 1 OFFSET ' . (int)$platz;
-                $res = $conn->query($sql);
-                if ($res && ($row = $res->fetch_assoc())) { $qualifikanten[] = $row; }
-            }
-        }
-        usort($qualifikanten, function($a, $b) {
-            if ($a['gruppenphase_punkte'] != $b['gruppenphase_punkte']) { return $b['gruppenphase_punkte'] <=> $a['gruppenphase_punkte']; }
-            if ($a['gruppenphase_flaschen'] != $b['gruppenphase_flaschen']) { return $b['gruppenphase_flaschen'] <=> $a['gruppenphase_flaschen']; }
-            return $b['gruppenphase_spiele'] <=> $a['gruppenphase_spiele'];
-        });
-        $n = count($qualifikanten);
-        for ($i = 0; $i < intdiv($n, 2); $i++) {
-            $team1 = (int)$qualifikanten[$i]['id'];
-            $team2 = (int)$qualifikanten[$n - 1 - $i]['id'];
-            koEinzugBegegnungAnlegen($conn, $team1, $team2, $ko_finallevel, $i + 1);
+        $setzliste = koEinzugSetzliste($conn, $TurnierID, $gruppen, $platzierungenProGruppe);
+        if ($setzliste === null) { return; }
+        $n = count($setzliste);
+        $anzahlBegegnungen = intdiv($n, 2);
+        if ($anzahlBegegnungen < 1) { return; }
+        // Baumpositionen nach klassischer Setzliste (vorher einfach der Reihe nach, dadurch trafen
+        // sich z.B. 1. und 2. schon im Halbfinale)
+        foreach (koEinzugSetzReihenfolge($anzahlBegegnungen) as $index => $platz) {
+            $besser = $platz - 1;
+            $schlechter = $n - $platz;
+            if ($schlechter <= $besser) { continue; }
+            koEinzugBegegnungAnlegen($conn, $setzliste[$besser], $setzliste[$schlechter], $ko_finallevel, $index + 1);
         }
     }
 
@@ -1651,7 +1696,7 @@ if (php_sapi_name() !== 'cli') {
 
                     } else {
                         // ============================================================================
-                        // MODI 2-5 - NEUE, KONFIGURIERBARE PAARUNGSLOGIKEN (siehe Funktionen oberhalb
+                        // MODI 2-6 - NEUE, KONFIGURIERBARE PAARUNGSLOGIKEN (siehe Funktionen oberhalb
                         // von db_update())
                         // ============================================================================
                         koEinzugModiAusfuehren($conn, $TurnierID, $koEinzugModus, $ko_finallevel);
