@@ -1465,6 +1465,12 @@ if (php_sapi_name() !== 'cli') {
                         if ($resKoEinzugModus && ($rowKoEinzugModus = $resKoEinzugModus->fetch_assoc()) && !empty($rowKoEinzugModus['fk_ko_einzug_modus'])) {
                             $koEinzugModus = (int)$rowKoEinzugModus['fk_ko_einzug_modus'];
                         }
+                        // Modi 1-3 brauchen Gruppenpaare und würden bei nur einer Gruppe gar nichts anlegen.
+                        // Dann einfach die Setzliste nehmen (Modus 4: Erster gegen Letzter, 2. gegen Vorletzten ...).
+                        if ($koEinzugModus >= 1 && $koEinzugModus <= 3) {
+                            $resAnzGr = $conn->query('SELECT COUNT(DISTINCT fk_gruppe) AS n FROM Turnier_Team WHERE geloescht = 0 AND fk_gruppe IS NOT NULL AND fk_turnier = ' . (int)$TurnierID);
+                            if ($resAnzGr && (int)$resAnzGr->fetch_assoc()['n'] === 1) { $koEinzugModus = 4; }
+                        }
 
                     if ($koEinzugModus == 1) {
                         // ============================================================================

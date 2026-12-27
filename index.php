@@ -3756,6 +3756,7 @@ if (function_exists('mb_internal_encoding')) { mb_internal_encoding('UTF-8'); }
                 <input type='hidden' name='pw' value='<?php echo $kePwAttr; ?>'/>
                 <input type='hidden' name='action' value='Turnier_Settings_Feld_Aendern'/>
                 <input type='hidden' name='feld' value='fk_ko_einzug_modus'/>
+                <?php echo csrf_field(); ?>
                 <input type='hidden' name='wert' value='<?php echo (int)$modus['id']; ?>'/>
                 <button type='submit' class='admin-menu-button' style='min-width:auto;'>Diesen Modus auswählen</button>
             </form>
@@ -4442,6 +4443,7 @@ if (function_exists('mb_internal_encoding')) { mb_internal_encoding('UTF-8'); }
             <input type='hidden' name='pw' value='<?php echo $pwAttr; ?>'/>
             <input type='hidden' name='action' value='Turnier_Settings_Feld_Aendern'/>
             <input type='hidden' name='feld' value='fk_ko_einzug_modus'/>
+            <?php echo csrf_field(); ?>
             <select name='wert' class='ts-input' id='ts_ko_einzug_modus_select' onchange='tsKoEinzugModusPreview()'>
                 <?php foreach ($koEinzugModiListe as $r) {
                     $sel = ((int)$r['id'] === $curKoEinzugModus) ? 'selected' : '';
@@ -4582,6 +4584,7 @@ if (function_exists('mb_internal_encoding')) { mb_internal_encoding('UTF-8'); }
             <input type='hidden' name='pw' value='<?php echo $pwAttr; ?>'/>
             <input type='hidden' name='action' value='Turnier_Settings_Feld_Aendern'/>
             <input type='hidden' name='feld' value='fk_turnier_phase'/>
+            <?php echo csrf_field(); ?>
             <select name='wert' class='ts-input'>
                 <?php
                 // Phasen 4 (Gruppenanzahl/-erstellung) und 5 (Gruppeneinteilung) bewusst ausgeblendet -
