@@ -3,7 +3,7 @@
  * Mail-Transport-Konfiguration für das Kontaktformular.
  * Tipp: Kopiere diese Datei lokal und halte Zugangsdaten aus dem Repo heraus.
  */
-return [
+$cfg = [
     // transport: sendgrid | mailgun | smtp | mail (Fallback über PHP mail()).
     'transport'      => 'mail',
 
@@ -26,3 +26,10 @@ return [
     'smtp_password'    => '',
     'smtp_encryption'  => 'tls', // tls | ssl | none
 ];
+
+// Zugangsdaten liegen nur auf dem Server in local_secrets/mail.local.php (nicht im Repo).
+$local = __DIR__ . '/../local_secrets/mail.local.php';
+if (is_file($local)) {
+    $cfg = array_merge($cfg, (array) include $local);
+}
+return $cfg;

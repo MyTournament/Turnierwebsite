@@ -98,6 +98,7 @@ if (!headers_sent()) {
 				$resultPhase = $conn->query($sqlPhase);
 				while ($rowPhase = $resultPhase->fetch_assoc()) {
 					$turnier_phase_ID = $rowPhase['fk_turnier_phase'];
+					$turnier_name = (string) ($rowPhase['name'] ?? '');
         }
 				//Falls Turnierphase = Warteliste -> Teams in entsprechende Warteliste einf�gen
 				//Warteliste finden
@@ -153,7 +154,9 @@ if (!headers_sent()) {
 				'Reply-To: Blankiball Bierball Turnier <kummerkasten@blankiball.de>' . "\r\n" .
 				'X-Mailer: PHP/' . phpversion();
 			//Verschicken
-			mail("kummerkasten@blankiball.de", "Teamregistrierung Blankiball-Turnier", $message, $header);
+			// Benachrichtigung per SMTP (mail() geht auf dem Server nicht, es gibt kein sendmail)
+			require_once __DIR__ . '/../website_functionalities/mail_transport.php';
+			notify_team_registration($_POST, $TurnierID, $turnier_name ?? '', $turnier_phase_ID == 12);
 			
 
 			//an Team
