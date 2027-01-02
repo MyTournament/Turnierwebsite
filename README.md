@@ -2,9 +2,9 @@
 
 A full-featured web platform for organizing and running recurring sports tournaments:
 from team registration and the group draw through the knockout bracket to the final
-standings. It is used in production for the annual **Blankiball** tournament
-([blankiball.de](https://blankiball.de)) and ships with its own **content management system**,
-so organizers can maintain the entire website without touching code.
+standings. It has been running in production for an annual amateur tournament for several
+years and ships with its own **content management system**, so organizers can maintain the
+entire website without touching code.
 
 The platform is not tied to a single event: tournaments, teams, matches and page content
 all live in the database, and the same codebase serves the current tournament, past
@@ -15,11 +15,11 @@ tournaments (history) and sandboxed test tournaments.
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-![Start page](docs/screenshots/home.jpg)
-
 | Schedule overview | Knockout bracket | Podium |
 | --- | --- | --- |
 | ![Schedule overview](docs/screenshots/schedule.jpg) | ![Knockout bracket](docs/screenshots/bracket.jpg) | ![Podium](docs/screenshots/podium.jpg) |
+
+*Team names in the screenshots are blurred.*
 
 ---
 
